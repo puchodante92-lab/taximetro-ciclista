@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101114"><meta name="description" content="Taxímetro Ciclista: calcula tarifas de cadetería en bicicleta con rutas GPS.">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <title>Taxímetro Ciclista</title>
+  <style>
+    :root{color-scheme:dark;--bg:#101114;--panel:#1b1d22;--panel2:#24272d;--text:#f4f4f5;--muted:#a4a7b0;--green:#a8d9b0;--line:#343840;--danger:#ff9292}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px system-ui,-apple-system,Segoe UI,sans-serif}header{padding:18px 16px 12px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#101114ee;backdrop-filter:blur(12px);z-index:500}h1{font-size:19px;margin:0;letter-spacing:.04em}header small{display:block;color:var(--muted);font-size:11px;margin-top:3px}.mark{font-size:25px}.wrap{max-width:760px;margin:auto;padding:0 14px 30px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:17px;padding:14px;margin:12px 0}.panel h2{font-size:15px;margin:0 0 12px}.row{display:flex;gap:9px;align-items:center}.row>*{flex:1}.field{margin:9px 0}label{display:block;color:#d0d1d6;font-size:12px;margin:0 0 6px}input{width:100%;background:var(--panel2);color:var(--text);border:1px solid #41454e;border-radius:10px;padding:12px;font:inherit;min-width:0}button{border:0;border-radius:11px;padding:12px 13px;font-weight:650;font-size:14px;background:#304a39;color:#eaffed;cursor:pointer}button.secondary{background:#30333a;color:#f2f2f4}button:disabled{opacity:.45}#map{height:330px;border-radius:14px;border:1px solid var(--line);overflow:hidden;background:#24272d}.hint{font-size:12px;color:var(--muted);line-height:1.45}.status{padding:10px;border-radius:10px;background:#24272d;color:#d4d5da;font-size:12px;line-height:1.4}.total{font-size:34px;font-weight:750;color:var(--green);letter-spacing:-.03em}.muted{color:var(--muted)}.stat{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}.stat:last-child{border:0}.pill{font-size:11px;color:var(--green);border:1px solid #49634f;border-radius:99px;padding:5px 8px}.actions{display:flex;gap:8px;flex-wrap:wrap}.actions button{flex:1}.leaflet-container{background:#202329}.leaflet-control-attribution{font-size:9px!important}.check{display:flex;align-items:center;gap:8px;font-size:13px;color:#ddd}.check input{width:auto}.hidden{display:none!important}footer{text-align:center;color:var(--muted);font-size:11px;padding:14px}
+  </style>
+</head>
+<body>
+<header><div><h1>TAXÍMETRO CICLISTA</h1><small>CADETERÍA EN BICICLETA · GPS</small></div><div class="mark">🚲</div></header>
+<main class="wrap">
+  <section class="panel">
+    <div class="row" style="align-items:center"><h2 style="flex:1">1. Tu recorrido</h2><span class="pill">RUTA CICLISTA</span></div>
+    <div class="field"><label for="origin">Punto de partida / tu casa</label><input id="origin" placeholder="Usá mi ubicación o escribí una dirección"></div>
+    <div class="actions"><button id="locate">◎ Usar mi ubicación</button><button id="searchOrigin" class="secondary">Buscar origen</button></div>
+    <div class="field"><label for="destination">Destino / lugar de retiro</label><input id="destination" placeholder="Dirección o lugar al que vas a retirar"></div>
+    <div class="actions"><button id="searchDestination">Buscar destino</button><button id="setDestination" class="secondary">Elegir en el mapa</button></div>
+    <p class="hint">También podés tocar el mapa para marcar el destino. Luego calculamos la ruta en bicicleta desde el origen.</p>
+    <div id="map" aria-label="Mapa para elegir el origen y destino"></div>
+    <div class="field"><label for="routeStage">¿Qué tramo estás calculando?</label><select id="routeStage" style="width:100%;background:var(--panel2);color:var(--text);border:1px solid #41454e;border-radius:10px;padding:12px;font:inherit"><option value="approachKm">Casa → lugar de retiro</option><option value="deliveryKm">Retiro → destinatario</option><option value="returnKm">Regreso</option></select></div>
+    <div class="actions" style="margin-top:10px"><button id="route">Calcular ruta ciclista</button><button id="clear" class="secondary">Limpiar</button></div>
+    <div id="mapStatus" class="status" style="margin-top:10px">Esperando ubicación y destino. Permití el acceso a la ubicación cuando el navegador lo solicite.</div>
+  </section>
+  <section class="panel">
+    <h2>2. Tramos del servicio</h2>
+    <div class="field"><label>Distancia de acercamiento (km)</label><input id="approachKm" type="number" min="0" step="0.01" value="0"></div>
+    <div class="field"><label>Distancia desde retiro hasta entrega (km)</label><input id="deliveryKm" type="number" min="0" step="0.01" value="0"></div>
+    <label class="check"><input id="returnOn" type="checkbox"> Incluir recorrido de regreso</label>
+    <div class="field" id="returnField" style="display:none"><label>Distancia de regreso (km)</label><input id="returnKm" type="number" min="0" step="0.01" value="0"></div>
+    <p class="hint">El primer cálculo GPS completa el acercamiento. Para el segundo tramo, cambiá el destino al domicilio de entrega y calculá nuevamente. El regreso se calcula de la misma manera.</p>
+  </section>
+  <section class="panel">
+    <h2>3. Tus tarifas (editables)</h2>
+    <div class="row"><div class="field"><label>Base ($)</label><input id="base" type="number" min="0" value="1500"></div><div class="field"><label>Por km ($)</label><input id="perKm" type="number" min="0" value="400"></div></div>
+    <div class="row"><div class="field"><label>Por minuto de pedaleo ($)</label><input id="perMin" type="number" min="0" value="20"></div><div class="field"><label>Por minuto de espera ($)</label><input id="waitMin" type="number" min="0" value="100"></div></div>
+    <div class="row"><div class="field"><label>Minutos de viaje</label><input id="rideTime" type="number" min="0" value="0"></div><div class="field"><label>Minutos de espera</label><input id="waitTime" type="number" min="0" value="0"></div></div>
+    <div class="field"><label>Adicionales ($)</label><input id="extras" type="number" min="0" value="0"></div>
+    <div class="stat"><span>Distancia total</span><strong id="kmTotal">0 km</strong></div>
+    <div class="stat"><span>Tarifa base</span><strong id="baseOut">$1.500</strong></div>
+    <div class="stat"><span>Distancia</span><strong id="distanceOut">$0</strong></div>
+    <div class="stat"><span>Tiempo de pedaleo</span><strong id="timeOut">$0</strong></div>
+    <div class="stat"><span>Espera</span><strong id="waitOut">$0</strong></div>
+    <div class="stat"><span>Adicionales</span><strong id="extrasOut">$0</strong></div>
+    <div style="padding-top:12px"><div class="muted" style="font-size:11px">TOTAL ESTIMADO</div><div class="total" id="total">$1.500</div></div>
+    <p class="hint">El tiempo estimado de la ruta lo informa el servicio de rutas y puede diferir de tu tiempo real. Ajustá los minutos reales antes de cerrar el cobro.</p>
+  </section>
+  <section class="panel">
+    <h2>4. Controles del trabajo</h2>
+    <div class="actions"><button id="startWait" class="secondary">Iniciar espera</button><button id="stopWait" class="secondary">Detener espera</button></div>
+    <p id="waitStatus" class="hint">Cronómetro de espera detenido.</p>
+    <div class="actions"><button id="save">Guardar servicio</button><button id="reset" class="secondary">Nuevo servicio</button></div>
+    <div id="history" class="hint" style="margin-top:12px">Todavía no hay servicios guardados.</div>
+  </section>
+  <footer>Mapas © OpenStreetMap · Rutas ciclistas mediante BRouter. Se requiere conexión a Internet para buscar lugares y calcular rutas.</footer>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+(()=>{
+ const $=id=>document.getElementById(id);let map,origin=null,dest=null,originMarker=null,destMarker=null,routeLayer=null,selecting=false,waitStarted=null,waitInterval=null;
+ const money=n=>new Intl.NumberFormat('es-AR',{style:'currency',currency:'ARS',maximumFractionDigits:0}).format(Math.round(n));
+ const val=id=>Math.max(0,Number($(id).value)||0);
+ function initMap(){map=L.map('map').setView([-24.7829,-65.4232],13);L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'}).addTo(map);map.on('click',e=>{if(!selecting)return;setDestination(e.latlng,'Punto marcado en el mapa');selecting=false;$('mapStatus').textContent='Destino marcado. Ahora calculá la ruta.';});}
+ function marker(which,latlng){if(which==='origin'){if(originMarker)map.removeLayer(originMarker);originMarker=L.marker(latlng).addTo(map).bindPopup('Origen');}else{if(destMarker)map.removeLayer(destMarker);destMarker=L.marker(latlng).addTo(map).bindPopup('Destino');}}
+ function setOrigin(p,label){origin=p;marker('origin',p);$('origin').value=label||`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;map.setView(p,14);}
+ function setDestination(p,label){dest=p;marker('dest',p);$('destination').value=label||`${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`;}
+ async function geocode(q){const u='https://photon.komoot.io/api/?limit=5&lang=es&q='+encodeURIComponent(q);const r=await fetch(u);if(!r.ok)throw Error('No se pudo buscar el lugar');const j=await r.json();if(!j.features?.length)throw Error('No encontramos esa dirección. Probá con otra referencia.');return j.features.map(f=>({p:{lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]},label:[f.properties.name,f.properties.street,f.properties.housenumber,f.properties.city||f.properties.town].filter(Boolean).join(', ')}));}
+ async function chooseSearch(input,which){const q=$(input).value.trim();if(!q){$('mapStatus').textContent='Escribí una dirección o lugar para buscar.';return;}try{$('mapStatus').textContent='Buscando dirección…';const hits=await geocode(q);const h=hits[0];if(which==='origin')setOrigin(h.p,h.label);else setDestination(h.p,h.label);$('mapStatus').textContent='Ubicación encontrada: '+h.label+(hits.length>1?' (Se seleccionó el primer resultado; verificá el pin en el mapa).':'');}catch(e){$('mapStatus').textContent=e.message;}}
+ $('locate').onclick=()=>{if(!navigator.geolocation){$('mapStatus').textContent='Este navegador no ofrece geolocalización.';return;}$('mapStatus').textContent='Obteniendo tu ubicación…';navigator.geolocation.getCurrentPosition(pos=>{const p={lat:pos.coords.latitude,lng:pos.coords.longitude};setOrigin(p,'Mi ubicación actual');$('mapStatus').textContent='Ubicación obtenida. Ahora indicá el destino.';},err=>{$('mapStatus').textContent='No pudimos obtener tu ubicación. Revisá los permisos de ubicación y que estés usando HTTPS.';},{enableHighAccuracy:true,timeout:15000,maximumAge:10000});};
+ $('searchOrigin').onclick=()=>chooseSearch('origin','origin');$('searchDestination').onclick=()=>chooseSearch('destination','destination');$('setDestination').onclick=()=>{selecting=true;$('mapStatus').textContent='Tocá el mapa donde querés marcar el destino.';};
+ $('route').onclick=async()=>{if(!origin||!dest){$('mapStatus').textContent='Primero definí el origen y el destino.';return;}$('mapStatus').textContent='Calculando una ruta apta para bicicleta…';try{const params=new URLSearchParams({lonlats:`${origin.lng},${origin.lat}|${dest.lng},${dest.lat}`,profile:'trekking',alternativeidx:'0',format:'geojson'});const r=await fetch('https://brouter.de/brouter?'+params.toString());if(!r.ok)throw Error('El servicio de rutas no respondió.');const gj=await r.json();if(routeLayer)map.removeLayer(routeLayer);routeLayer=L.geoJSON(gj,{style:{color:'#7fce91',weight:5,opacity:.9}}).addTo(map);const coords=[];routeLayer.eachLayer(l=>{if(l.getLatLngs)coords.push(...l.getLatLngs().flat(Infinity));});if(coords.length)map.fitBounds(routeLayer.getBounds(),{padding:[20,20]});let meters=0,seconds=0;const feature=gj.features?.[0]||gj;const props=feature.properties||{};seconds=Number(props['total-time']||props.time||0);const coords2=feature.geometry?.coordinates||[];const flat=coords2.flat(Infinity);for(let i=0;i+3<flat.length;i+=2){meters+=haversine(flat[i+1],flat[i],flat[i+3],flat[i+2]);}if(!meters)throw Error('La respuesta no incluyó una geometría de ruta válida.');const km=meters/1000;const target=$('routeStage').value;$(target).value=km.toFixed(2);if(seconds>0)$('rideTime').value=Math.ceil(seconds/60);update();const stageLabel={approachKm:'acercamiento',deliveryKm:'retiro a destinatario',returnKm:'regreso'}[target];$('mapStatus').textContent=`Ruta de ${stageLabel} calculada: ${km.toFixed(2)} km`+(seconds>0?` · ${Math.round(seconds/60)} min estimados.`:'. Revisá el recorrido en el mapa.');}catch(e){$('mapStatus').textContent='No se pudo calcular la ruta: '+e.message+' Podés comprobar los puntos y volver a intentar.';}};
+ function haversine(lat1,lon1,lat2,lon2){const R=6371000,toRad=x=>x*Math.PI/180,dLat=toRad(lat2-lat1),dLon=toRad(lon2-lon1),a=Math.sin(dLat/2)**2+Math.cos(toRad(lat1))*Math.cos(toRad(lat2))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(a));}
+ function update(){const km=val('approachKm')+val('deliveryKm')+($('returnOn').checked?val('returnKm'):0),base=val('base'),dist=km*val('perKm'),time=val('rideTime')*val('perMin'),wait=val('waitTime')*val('waitMin'),extra=val('extras'),total=base+dist+time+wait+extra;$('returnField').style.display=$('returnOn').checked?'block':'none';$('kmTotal').textContent=km.toFixed(2)+' km';$('baseOut').textContent=money(base);$('distanceOut').textContent=money(dist);$('timeOut').textContent=money(time);$('waitOut').textContent=money(wait);$('extrasOut').textContent=money(extra);$('total').textContent=money(total);}
+ document.querySelectorAll('input').forEach(el=>el.addEventListener('input',update));$('returnOn').onchange=update;
+ $('startWait').onclick=()=>{if(waitStarted)return;waitStarted=Date.now();$('waitStatus').textContent='Espera en curso…';waitInterval=setInterval(()=>{const mins=Math.floor((Date.now()-waitStarted)/60000);$('waitTime').value=mins;update();$('waitStatus').textContent=`Esperando: ${mins} minuto(s).`;},1000);};$('stopWait').onclick=()=>{if(!waitStarted)return;clearInterval(waitInterval);const mins=Math.ceil((Date.now()-waitStarted)/60000);$('waitTime').value=mins;waitStarted=null;update();$('waitStatus').textContent=`Espera detenida: ${mins} minuto(s).`;};
+ function getHistory(){try{return JSON.parse(localStorage.getItem('tc-history')||'[]')}catch{return[]}}function renderHistory(){const h=getHistory();$('history').innerHTML=h.length?h.slice(0,8).map(x=>`<div class="stat"><span>${new Date(x.date).toLocaleString('es-AR')} · ${x.km} km</span><strong>${money(x.total)}</strong></div>`).join(''):'Todavía no hay servicios guardados.';}
+ $('save').onclick=()=>{if(waitStarted){$('mapStatus').textContent='Detené el cronómetro de espera antes de guardar.';return;}const km=val('approachKm')+val('deliveryKm')+($('returnOn').checked?val('returnKm'):0),total=val('base')+km*val('perKm')+val('rideTime')*val('perMin')+val('waitTime')*val('waitMin')+val('extras');const h=getHistory();h.unshift({date:new Date().toISOString(),km:Number(km.toFixed(2)),total});localStorage.setItem('tc-history',JSON.stringify(h));renderHistory();$('mapStatus').textContent='Servicio guardado en este dispositivo.';};
+ $('reset').onclick=()=>{if(waitInterval)clearInterval(waitInterval);waitStarted=null;origin=dest=null;if(originMarker)map.removeLayer(originMarker);if(destMarker)map.removeLayer(destMarker);if(routeLayer)map.removeLayer(routeLayer);originMarker=destMarker=routeLayer=null;['origin','destination'].forEach(id=>$(id).value='');['approachKm','deliveryKm','returnKm','rideTime','waitTime','extras'].forEach(id=>$(id).value=0);$('returnOn').checked=false;$('waitStatus').textContent='Cronómetro de espera detenido.';$('mapStatus').textContent='Nuevo servicio. Marcá tu origen y destino.';update();};
+ $('clear').onclick=$('reset').onclick;
+ if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));initMap();update();renderHistory();
+})();
+</script>
+</body></html>

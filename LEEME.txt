@@ -1,0 +1,21 @@
+TAXÍMETRO CICLISTA — PROTOTIPO 0.1
+
+CONTENIDO
+- index.html: interfaz, mapa, GPS, geocodificación, cálculo de ruta y tarifas.
+- manifest.webmanifest: configuración de instalación como PWA.
+- sw.js: caché básica de la aplicación.
+- icon.svg: icono de la aplicación.
+
+CÓMO PROBAR
+1. Publicá el contenido de esta carpeta en un sitio HTTPS (por ejemplo, GitHub Pages o un hosting estático).
+2. Abrí la URL desde Chrome en Android.
+3. Permití el acceso a la ubicación.
+4. En Chrome: menú ⋮ > Instalar aplicación (o Añadir a pantalla principal).
+
+IMPORTANTE
+- La geolocalización del navegador requiere un contexto seguro HTTPS (salvo localhost).
+- El mapa utiliza teselas de OpenStreetMap; la búsqueda de direcciones usa Photon/Komoot y el cálculo de rutas usa el servicio público BRouter con perfil trekking.
+- Estos servicios requieren Internet, tienen sus propias políticas y disponibilidad; no se garantiza disponibilidad ni uso comercial ilimitado. Para uso comercial estable conviene contratar o alojar servicios de mapas/rutas con límites y condiciones claras.
+- La versión actual calcula una ruta entre dos puntos. El usuario debe calcular por separado acercamiento, retiro-entrega y regreso, introduciendo cada tramo en sus campos correspondientes. El GPS no realiza seguimiento continuo en segundo plano.
+- El tiempo de ruta es estimado por el motor; el tiempo real se corrige manualmente. No se debe considerar el resultado como tarifa oficial ni como taxímetro certificado.
+- Los servicios guardados quedan en el almacenamiento local del navegador de ese dispositivo.
